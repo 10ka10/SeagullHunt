@@ -61,8 +61,8 @@ const Seagull: React.FC<SeagullProps> = ({ id, position, rotation }) => {
   return (
     <group ref={meshRef} position={position} rotation={rotation}>
       {/* Seagull body */}
-      <mesh castShadow>
-        <ellipsoidGeometry args={[0.8, 0.4, 1.2]} />
+      <mesh castShadow scale={[0.8, 0.4, 1.2]}>
+        <sphereGeometry args={[1, 16, 12]} />
         <meshLambertMaterial color="#F5F5F5" />
       </mesh>
 
