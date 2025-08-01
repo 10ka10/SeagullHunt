@@ -10,6 +10,11 @@ This is a 3D browser-based seagull hunting game built with React, Three.js, and 
 - Set up point-and-click shooting mechanics with raycasting hit detection
 - Created game state management with score, ammo, and timer systems
 - Game is fully functional with WASD movement controls and spacebar shooting
+- Enhanced shooting with muzzle flash, bullet tracers, and hit particle effects
+- Added mouse-controlled vertical movement for full 3D camera control
+- Created highly realistic Amsterdam environment with authentic Dutch architecture
+- Implemented detailed canal houses with proper gabled roofs, multi-story windows, doors, and balconies
+- Fixed tree flickering issues by pre-calculating positions using useMemo
 
 # User Preferences
 

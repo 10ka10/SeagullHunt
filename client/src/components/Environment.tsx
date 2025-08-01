@@ -25,15 +25,29 @@ const Environment = () => {
   woodTexture.wrapS = woodTexture.wrapT = THREE.RepeatWrapping;
   woodTexture.repeat.set(4, 2);
 
-  // Create realistic building colors and heights
+  // Create authentic Amsterdam canal house data
   const buildingData = useMemo(() => {
-    const colors = ['#8B4513', '#CD853F', '#A0522D', '#DEB887', '#D2691E', '#BC8F8F', '#F4A460'];
-    const heights = [12, 16, 14, 18, 15, 20, 13];
+    const colors = [
+      '#8B4513', // Brown brick
+      '#CD853F', // Sandy brown
+      '#A0522D', // Sienna
+      '#DEB887', // Burlywood  
+      '#D2691E', // Chocolate
+      '#BC8F8F', // Rosy brown
+      '#F4A460', // Sandy brown
+      '#696969', // Dim gray
+      '#708090', // Slate gray
+      '#2F4F4F'  // Dark slate gray
+    ];
+    
     return Array.from({ length: 12 }, (_, i) => ({
       color: colors[i % colors.length],
-      height: heights[i % heights.length],
-      width: 5 + (i * 0.3) % 3,
-      depth: 6 + (i * 0.7) % 4
+      height: 15 + (i % 3) * 3, // 15, 18, 21 story heights
+      width: 4 + (i % 2) * 1.5, // Narrow Dutch houses: 4 or 5.5 wide
+      depth: 8 + (i % 3) * 2,   // 8, 10, 12 depth
+      stories: 3 + (i % 2),     // 3 or 4 stories
+      roofStyle: i % 3,         // 0=stepped, 1=bell, 2=neck gable
+      hasBalcony: i % 4 === 0   // Every 4th building has balcony
     }));
   }, []);
 
@@ -105,61 +119,243 @@ const Environment = () => {
         <meshStandardMaterial map={asphaltTexture} />
       </mesh>
 
-      {/* Detailed Amsterdam-style buildings */}
+      {/* Authentic Amsterdam Canal Houses */}
       {/* Left side canal houses */}
-      <group position={[-35, 0, -10]}>
+      <group position={[-40, 0, -10]}>
         {buildingData.slice(0, 6).map((building, i) => (
-          <group key={`left-${i}`} position={[i * 7, 0, 0]}>
-            {/* Main building */}
+          <group key={`left-${i}`} position={[i * 6, 0, 0]}>
+            {/* Main building facade */}
             <mesh position={[0, building.height / 2, 0]} castShadow>
               <boxGeometry args={[building.width, building.height, building.depth]} />
-              <meshStandardMaterial color={building.color} roughness={0.8} />
+              <meshStandardMaterial color={building.color} roughness={0.9} />
             </mesh>
             
-            {/* Roof */}
-            <mesh position={[0, building.height + 1, 0]} castShadow>
-              <coneGeometry args={[building.width * 0.7, 3, 4]} />
-              <meshStandardMaterial color="#2d4a22" roughness={0.9} />
+            {/* Characteristic Dutch gabled roof */}
+            {building.roofStyle === 0 && (
+              // Stepped gable
+              <group position={[0, building.height, 0]}>
+                <mesh position={[0, 1, 0]} castShadow>
+                  <boxGeometry args={[building.width, 2, 1]} />
+                  <meshStandardMaterial color={building.color} roughness={0.9} />
+                </mesh>
+                <mesh position={[0, 2.5, 0]} castShadow>
+                  <boxGeometry args={[building.width * 0.7, 1, 1]} />
+                  <meshStandardMaterial color={building.color} roughness={0.9} />
+                </mesh>
+                <mesh position={[0, 3.5, 0]} castShadow>
+                  <boxGeometry args={[building.width * 0.4, 1, 1]} />
+                  <meshStandardMaterial color={building.color} roughness={0.9} />
+                </mesh>
+              </group>
+            )}
+            
+            {building.roofStyle === 1 && (
+              // Bell gable
+              <mesh position={[0, building.height + 2, 0]} castShadow>
+                <cylinderGeometry args={[building.width * 0.6, building.width * 0.3, 4, 8]} />
+                <meshStandardMaterial color={building.color} roughness={0.9} />
+              </mesh>
+            )}
+            
+            {building.roofStyle === 2 && (
+              // Neck gable
+              <group position={[0, building.height, 0]}>
+                <mesh position={[0, 1.5, 0]} castShadow>
+                  <boxGeometry args={[building.width * 0.8, 3, 1]} />
+                  <meshStandardMaterial color={building.color} roughness={0.9} />
+                </mesh>
+                <mesh position={[0, 3.5, 0]} castShadow>
+                  <coneGeometry args={[building.width * 0.4, 2, 4]} />
+                  <meshStandardMaterial color="#8B4513" roughness={0.9} />
+                </mesh>
+              </group>
+            )}
+            
+            {/* Multi-story windows - typical Amsterdam layout */}
+            {Array.from({ length: building.stories }, (_, floor) => {
+              const floorHeight = (building.height / building.stories) * floor + (building.height / building.stories / 2);
+              return (
+                <group key={`floor-${floor}`}>
+                  {/* Three windows per floor */}
+                  {Array.from({ length: 3 }, (_, window) => (
+                    <mesh 
+                      key={`window-${window}`}
+                      position={[
+                        (window - 1) * (building.width / 4), 
+                        floorHeight, 
+                        building.depth / 2 + 0.1
+                      ]} 
+                      castShadow
+                    >
+                      <boxGeometry args={[0.8, 1.5, 0.1]} />
+                      <meshStandardMaterial color="#4682B4" transparent opacity={0.7} />
+                    </mesh>
+                  ))}
+                  
+                  {/* Window frames */}
+                  {Array.from({ length: 3 }, (_, window) => (
+                    <mesh 
+                      key={`frame-${window}`}
+                      position={[
+                        (window - 1) * (building.width / 4), 
+                        floorHeight, 
+                        building.depth / 2 + 0.15
+                      ]} 
+                      castShadow
+                    >
+                      <boxGeometry args={[1, 1.8, 0.05]} />
+                      <meshStandardMaterial color="#FFFFFF" roughness={0.3} />
+                    </mesh>
+                  ))}
+                </group>
+              );
+            })}
+            
+            {/* Front door */}
+            <mesh position={[0, 1, building.depth / 2 + 0.1]} castShadow>
+              <boxGeometry args={[1, 2, 0.1]} />
+              <meshStandardMaterial map={woodTexture} roughness={0.8} />
             </mesh>
             
-            {/* Windows */}
-            <mesh position={[building.width / 2 - 0.1, building.height * 0.7, 0]} castShadow>
-              <boxGeometry args={[0.2, 2, 1.5]} />
-              <meshStandardMaterial color="#87CEEB" transparent opacity={0.8} />
+            {/* Door frame */}
+            <mesh position={[0, 1, building.depth / 2 + 0.15]} castShadow>
+              <boxGeometry args={[1.2, 2.3, 0.05]} />
+              <meshStandardMaterial color="#FFFFFF" roughness={0.3} />
             </mesh>
-            <mesh position={[building.width / 2 - 0.1, building.height * 0.3, 0]} castShadow>
-              <boxGeometry args={[0.2, 1.5, 1.2]} />
-              <meshStandardMaterial color="#87CEEB" transparent opacity={0.8} />
-            </mesh>
+            
+            {/* Balcony for some buildings */}
+            {building.hasBalcony && (
+              <group position={[0, building.height * 0.6, building.depth / 2]}>
+                <mesh position={[0, 0, 0.5]} castShadow>
+                  <boxGeometry args={[building.width * 0.8, 0.2, 1]} />
+                  <meshStandardMaterial color="#2F4F4F" metalness={0.8} roughness={0.3} />
+                </mesh>
+                <mesh position={[0, 0.5, 0.5]} castShadow>
+                  <boxGeometry args={[building.width * 0.8, 1, 0.1]} />
+                  <meshStandardMaterial color="#2F4F4F" metalness={0.8} roughness={0.3} />
+                </mesh>
+              </group>
+            )}
           </group>
         ))}
       </group>
 
       {/* Right side canal houses */}
-      <group position={[35, 0, -10]}>
+      <group position={[40, 0, -10]}>
         {buildingData.slice(6).map((building, i) => (
-          <group key={`right-${i}`} position={[-i * 7, 0, 0]}>
-            {/* Main building */}
+          <group key={`right-${i}`} position={[-i * 6, 0, 0]}>
+            {/* Main building facade */}
             <mesh position={[0, building.height / 2, 0]} castShadow>
               <boxGeometry args={[building.width, building.height, building.depth]} />
-              <meshStandardMaterial color={building.color} roughness={0.8} />
+              <meshStandardMaterial color={building.color} roughness={0.9} />
             </mesh>
             
-            {/* Roof */}
-            <mesh position={[0, building.height + 1, 0]} castShadow>
-              <coneGeometry args={[building.width * 0.7, 3, 4]} />
-              <meshStandardMaterial color="#2d4a22" roughness={0.9} />
+            {/* Characteristic Dutch gabled roof */}
+            {building.roofStyle === 0 && (
+              // Stepped gable
+              <group position={[0, building.height, 0]}>
+                <mesh position={[0, 1, 0]} castShadow>
+                  <boxGeometry args={[building.width, 2, 1]} />
+                  <meshStandardMaterial color={building.color} roughness={0.9} />
+                </mesh>
+                <mesh position={[0, 2.5, 0]} castShadow>
+                  <boxGeometry args={[building.width * 0.7, 1, 1]} />
+                  <meshStandardMaterial color={building.color} roughness={0.9} />
+                </mesh>
+                <mesh position={[0, 3.5, 0]} castShadow>
+                  <boxGeometry args={[building.width * 0.4, 1, 1]} />
+                  <meshStandardMaterial color={building.color} roughness={0.9} />
+                </mesh>
+              </group>
+            )}
+            
+            {building.roofStyle === 1 && (
+              // Bell gable
+              <mesh position={[0, building.height + 2, 0]} castShadow>
+                <cylinderGeometry args={[building.width * 0.6, building.width * 0.3, 4, 8]} />
+                <meshStandardMaterial color={building.color} roughness={0.9} />
+              </mesh>
+            )}
+            
+            {building.roofStyle === 2 && (
+              // Neck gable
+              <group position={[0, building.height, 0]}>
+                <mesh position={[0, 1.5, 0]} castShadow>
+                  <boxGeometry args={[building.width * 0.8, 3, 1]} />
+                  <meshStandardMaterial color={building.color} roughness={0.9} />
+                </mesh>
+                <mesh position={[0, 3.5, 0]} castShadow>
+                  <coneGeometry args={[building.width * 0.4, 2, 4]} />
+                  <meshStandardMaterial color="#8B4513" roughness={0.9} />
+                </mesh>
+              </group>
+            )}
+            
+            {/* Multi-story windows */}
+            {Array.from({ length: building.stories }, (_, floor) => {
+              const floorHeight = (building.height / building.stories) * floor + (building.height / building.stories / 2);
+              return (
+                <group key={`floor-${floor}`}>
+                  {/* Three windows per floor */}
+                  {Array.from({ length: 3 }, (_, window) => (
+                    <mesh 
+                      key={`window-${window}`}
+                      position={[
+                        (window - 1) * (building.width / 4), 
+                        floorHeight, 
+                        building.depth / 2 + 0.1
+                      ]} 
+                      castShadow
+                    >
+                      <boxGeometry args={[0.8, 1.5, 0.1]} />
+                      <meshStandardMaterial color="#4682B4" transparent opacity={0.7} />
+                    </mesh>
+                  ))}
+                  
+                  {/* Window frames */}
+                  {Array.from({ length: 3 }, (_, window) => (
+                    <mesh 
+                      key={`frame-${window}`}
+                      position={[
+                        (window - 1) * (building.width / 4), 
+                        floorHeight, 
+                        building.depth / 2 + 0.15
+                      ]} 
+                      castShadow
+                    >
+                      <boxGeometry args={[1, 1.8, 0.05]} />
+                      <meshStandardMaterial color="#FFFFFF" roughness={0.3} />
+                    </mesh>
+                  ))}
+                </group>
+              );
+            })}
+            
+            {/* Front door */}
+            <mesh position={[0, 1, building.depth / 2 + 0.1]} castShadow>
+              <boxGeometry args={[1, 2, 0.1]} />
+              <meshStandardMaterial map={woodTexture} roughness={0.8} />
             </mesh>
             
-            {/* Windows */}
-            <mesh position={[-building.width / 2 + 0.1, building.height * 0.7, 0]} castShadow>
-              <boxGeometry args={[0.2, 2, 1.5]} />
-              <meshStandardMaterial color="#87CEEB" transparent opacity={0.8} />
+            {/* Door frame */}
+            <mesh position={[0, 1, building.depth / 2 + 0.15]} castShadow>
+              <boxGeometry args={[1.2, 2.3, 0.05]} />
+              <meshStandardMaterial color="#FFFFFF" roughness={0.3} />
             </mesh>
-            <mesh position={[-building.width / 2 + 0.1, building.height * 0.3, 0]} castShadow>
-              <boxGeometry args={[0.2, 1.5, 1.2]} />
-              <meshStandardMaterial color="#87CEEB" transparent opacity={0.8} />
-            </mesh>
+            
+            {/* Balcony for some buildings */}
+            {building.hasBalcony && (
+              <group position={[0, building.height * 0.6, building.depth / 2]}>
+                <mesh position={[0, 0, 0.5]} castShadow>
+                  <boxGeometry args={[building.width * 0.8, 0.2, 1]} />
+                  <meshStandardMaterial color="#2F4F4F" metalness={0.8} roughness={0.3} />
+                </mesh>
+                <mesh position={[0, 0.5, 0.5]} castShadow>
+                  <boxGeometry args={[building.width * 0.8, 1, 0.1]} />
+                  <meshStandardMaterial color="#2F4F4F" metalness={0.8} roughness={0.3} />
+                </mesh>
+              </group>
+            )}
           </group>
         ))}
       </group>
