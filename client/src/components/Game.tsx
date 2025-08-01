@@ -176,17 +176,23 @@ const Game = () => {
     });
     
     // Update bullet tracers
-    setBulletTracers(prev => 
-      prev.map(tracer => ({
+    setBulletTracers(prev => {
+      const updated = prev.map(tracer => ({
         ...tracer,
-        progress: Math.min(tracer.progress + delta * 8, 1) // Speed of bullet tracer
-      })).filter(tracer => tracer.progress < 1)
-    );
+        progress: Math.min(tracer.progress + delta * 12, 1) // Faster bullet tracers
+      })).filter(tracer => tracer.progress < 1);
+      
+      if (updated.length !== prev.length) {
+        console.log(`${prev.length - updated.length} tracers completed`);
+      }
+      return updated;
+    });
     
     // Clear old muzzle flash
     const now = Date.now();
-    if (muzzleFlash.active && now - muzzleFlash.startTime > 100) {
+    if (muzzleFlash.active && now - muzzleFlash.startTime > 150) {
       setMuzzleFlash({ active: false, startTime: 0 });
+      console.log("Muzzle flash cleared");
     }
     
     // Clear old hit effects
@@ -231,31 +237,34 @@ const Game = () => {
       ))}
       
       {/* Muzzle Flash */}
-      {muzzleFlash.active && (
-        <mesh position={[
-          camera.position.x + camera.getWorldDirection(new THREE.Vector3()).x * 3,
-          camera.position.y + camera.getWorldDirection(new THREE.Vector3()).y * 3,
-          camera.position.z + camera.getWorldDirection(new THREE.Vector3()).z * 3
-        ]}>
-          <sphereGeometry args={[0.5, 8, 6]} />
-          <meshBasicMaterial 
-            color="#ffff00" 
-            transparent 
-            opacity={0.9}
-          />
-        </mesh>
-      )}
+      {muzzleFlash.active && (() => {
+        const worldDirection = new THREE.Vector3();
+        camera.getWorldDirection(worldDirection);
+        const flashPosition = camera.position.clone().add(worldDirection.multiplyScalar(2));
+        
+        return (
+          <mesh position={flashPosition}>
+            <sphereGeometry args={[0.3, 8, 6]} />
+            <meshBasicMaterial 
+              color="#ffff00" 
+              transparent 
+              opacity={0.8}
+            />
+          </mesh>
+        );
+      })()}
       
       {/* Bullet Tracers */}
+      {bulletTracers.length > 0 && console.log("Rendering", bulletTracers.length, "tracers")}
       {bulletTracers.map(tracer => {
         const currentPosition = tracer.startPosition.clone().lerp(tracer.endPosition, tracer.progress);
         return (
-          <mesh key={tracer.id} position={[currentPosition.x, currentPosition.y, currentPosition.z]}>
-            <sphereGeometry args={[0.1, 6, 6]} />
+          <mesh key={tracer.id} position={currentPosition}>
+            <sphereGeometry args={[0.15, 8, 8]} />
             <meshBasicMaterial 
-              color="#ffffff" 
+              color="#ffff00" 
               transparent
-              opacity={Math.max(0.3, 1 - tracer.progress)}
+              opacity={0.9}
             />
           </mesh>
         );
