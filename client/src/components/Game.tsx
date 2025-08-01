@@ -50,7 +50,7 @@ const Game = () => {
   const [muzzleFlash, setMuzzleFlash] = useState<MuzzleFlash>({ active: false, startTime: 0 });
   const [hitEffects, setHitEffects] = useState<{ id: string; position: THREE.Vector3; startTime: number }[]>([]);
   
-  console.log("Muzzle flash state:", muzzleFlash.active, "Bullet tracers:", bulletTracers.length);
+  console.log("Game state - Phase:", gamePhase, "Ammo:", ammo, "Score:", score, "Time:", timeLeft);
 
   // Start game when component mounts
   useEffect(() => {
@@ -87,14 +87,21 @@ const Game = () => {
 
   // Handle shooting with keyboard
   useFrame(() => {
-    if (gamePhase !== 'playing' || ammo <= 0) return;
+    if (gamePhase !== 'playing' || ammo <= 0) {
+      console.log("Can't shoot - gamePhase:", gamePhase, "ammo:", ammo);
+      return;
+    }
     
     const controls = getState();
+    console.log("Controls state:", controls);
     if (controls && controls.shoot) {
+      console.log("SHOOT KEY DETECTED!");
       const now = Date.now();
       if (now - lastShootTime.current > 500) { // 500ms cooldown
         lastShootTime.current = now;
         handleShoot();
+      } else {
+        console.log("Shoot on cooldown");
       }
     }
   });
