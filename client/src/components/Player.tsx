@@ -13,7 +13,8 @@ const Player = () => {
   const maxDistance = 40; // Maximum distance from center
 
   useFrame((state, delta) => {
-    const { forward, backward, leftward, rightward } = getState();
+    const controls = getState();
+    const { forward, backward, leftward, rightward } = controls || {};
     
     direction.current.set(0, 0, 0);
     

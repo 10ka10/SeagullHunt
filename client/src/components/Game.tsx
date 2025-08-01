@@ -83,79 +83,82 @@ const Game = () => {
     }
   }, [timeLeft, ammo, gamePhase, endGame]);
 
-  // Handle shooting
-  useEffect(() => {
-    const unsubscribe = subscribe(
-      (state) => state.shoot,
-      (isPressed) => {
-        if (isPressed && gamePhase === 'playing' && ammo > 0) {
-          const now = Date.now();
-          if (now - lastShootTime.current > 500) { // 500ms cooldown
-            lastShootTime.current = now;
-            handleShoot();
-          }
-        }
+  // Handle shooting with keyboard
+  useFrame(() => {
+    if (gamePhase !== 'playing' || ammo <= 0) return;
+    
+    const controls = getState();
+    if (controls && controls.shoot) {
+      const now = Date.now();
+      if (now - lastShootTime.current > 500) { // 500ms cooldown
+        lastShootTime.current = now;
+        handleShoot();
       }
-    );
-
-    return unsubscribe;
-  }, [gamePhase, ammo, subscribe]);
+    }
+  });
 
   const handleShoot = () => {
-    const mouse = new THREE.Vector2(0, 0); // Center of screen
-    raycaster.setFromCamera(mouse, camera);
+    console.log("Shooting!");
     
-    // Create muzzle flash
-    setMuzzleFlash({ active: true, startTime: Date.now() });
-    
-    // Calculate bullet path
-    const startPosition = camera.position.clone();
-    const direction = raycaster.ray.direction.clone().normalize();
-    const endPosition = startPosition.clone().add(direction.multiplyScalar(100));
-    
-    // Create bullet tracer
-    const tracerId = `tracer-${Date.now()}`;
-    const newTracer: BulletTracer = {
-      id: tracerId,
-      startPosition: startPosition.clone(),
-      endPosition: endPosition.clone(),
-      progress: 0,
-      active: true
-    };
-    
-    setBulletTracers(prev => [...prev, newTracer]);
-    
-    // Check for hits on seagulls
-    const seagullObjects = scene.children.filter(child => 
-      child.userData.type === 'seagull' && child.userData.alive
-    );
-    
-    const intersects = raycaster.intersectObjects(seagullObjects, true);
-    
-    if (intersects.length > 0) {
-      const hitObject = intersects[0].object;
-      const seagullId = hitObject.userData.seagullId || hitObject.parent?.userData.seagullId;
+    try {
+      const mouse = new THREE.Vector2(0, 0); // Center of screen
+      raycaster.setFromCamera(mouse, camera);
       
-      if (seagullId) {
-        hitSeagull(seagullId);
-        playSuccess();
+      // Create muzzle flash
+      setMuzzleFlash({ active: true, startTime: Date.now() });
+      
+      // Calculate bullet path
+      const startPosition = camera.position.clone();
+      const direction = raycaster.ray.direction.clone().normalize();
+      const endPosition = startPosition.clone().add(direction.multiplyScalar(100));
+      
+      // Create bullet tracer
+      const tracerId = `tracer-${Date.now()}`;
+      const newTracer: BulletTracer = {
+        id: tracerId,
+        startPosition: startPosition.clone(),
+        endPosition: endPosition.clone(),
+        progress: 0,
+        active: true
+      };
+      
+      setBulletTracers(prev => [...prev, newTracer]);
+      
+      // Check for hits on seagulls
+      const seagullObjects = scene.children.filter(child => 
+        child.userData.type === 'seagull' && child.userData.alive
+      );
+      
+      const intersects = raycaster.intersectObjects(seagullObjects, true);
+      
+      if (intersects.length > 0) {
+        const hitObject = intersects[0].object;
+        const seagullId = hitObject.userData.seagullId || hitObject.parent?.userData.seagullId;
         
-        // Create hit effect
-        const hitEffect = {
-          id: `hit-${Date.now()}`,
-          position: intersects[0].point.clone(),
-          startTime: Date.now()
-        };
-        setHitEffects(prev => [...prev, hitEffect]);
-        
-        // Update tracer to hit position
-        newTracer.endPosition = intersects[0].point.clone();
+        if (seagullId) {
+          hitSeagull(seagullId);
+          playSuccess();
+          
+          // Create hit effect
+          const hitEffect = {
+            id: `hit-${Date.now()}`,
+            position: intersects[0].point.clone(),
+            startTime: Date.now()
+          };
+          setHitEffects(prev => [...prev, hitEffect]);
+          
+          // Update tracer to hit position
+          newTracer.endPosition = intersects[0].point.clone();
+        }
+      } else {
+        playHit(); // Miss sound
       }
-    } else {
-      playHit(); // Miss sound
+      
+      shoot();
+      
+    } catch (error) {
+      console.error("Error in handleShoot:", error);
     }
-    
-    shoot();
   };
 
   // Update seagull positions and visual effects
@@ -231,7 +234,7 @@ const Game = () => {
           camera.position.z + camera.getWorldDirection(new THREE.Vector3()).z * 2
         ]}>
           <sphereGeometry args={[0.3, 8, 6]} />
-          <meshBasicMaterial 
+          <meshStandardMaterial 
             color="#ffff00" 
             transparent 
             opacity={0.8}
@@ -246,7 +249,7 @@ const Game = () => {
         return (
           <mesh key={tracer.id} position={[currentPosition.x, currentPosition.y, currentPosition.z]}>
             <sphereGeometry args={[0.05, 4, 4]} />
-            <meshBasicMaterial 
+            <meshStandardMaterial 
               color="#ffffff" 
               emissive="#ffff00"
               transparent
@@ -275,7 +278,7 @@ const Game = () => {
                   position={[randomX, randomY, randomZ]}
                 >
                   <sphereGeometry args={[0.1, 4, 4]} />
-                  <meshBasicMaterial 
+                  <meshStandardMaterial 
                     color="#ff4444" 
                     transparent 
                     opacity={opacity}
