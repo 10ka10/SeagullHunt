@@ -2,6 +2,15 @@
 
 This is a 3D browser-based seagull hunting game built with React, Three.js, and Express. Players hunt seagulls flying over Amsterdam-style canals using keyboard controls within a time limit. The game features realistic 3D environments, sound effects, scoring systems, and responsive UI components.
 
+## Recent Changes (January 2025)
+- Fixed ellipsoidGeometry error by replacing with scaled sphereGeometry 
+- Created complete game component architecture (Environment, Player, Seagull, GameUI, SoundManager)
+- Implemented Amsterdam canal environment with buildings, bridge, and windmill
+- Added seagull spawning system with multiple flight patterns (straight, curve, zigzag)
+- Set up point-and-click shooting mechanics with raycasting hit detection
+- Created game state management with score, ammo, and timer systems
+- Game is fully functional with WASD movement controls and spacebar shooting
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.
