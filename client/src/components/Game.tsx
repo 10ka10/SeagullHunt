@@ -110,9 +110,8 @@ const Game = () => {
     
     // Calculate bullet path
     const startPosition = camera.position.clone();
-    const direction = new THREE.Vector3();
-    raycaster.ray.direction.clone().normalize();
-    const endPosition = startPosition.clone().add(raycaster.ray.direction.multiplyScalar(100));
+    const direction = raycaster.ray.direction.clone().normalize();
+    const endPosition = startPosition.clone().add(direction.multiplyScalar(100));
     
     // Create bullet tracer
     const tracerId = `tracer-${Date.now()}`;
@@ -226,7 +225,11 @@ const Game = () => {
       
       {/* Muzzle Flash */}
       {muzzleFlash.active && (
-        <mesh position={camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2))}>
+        <mesh position={[
+          camera.position.x + camera.getWorldDirection(new THREE.Vector3()).x * 2,
+          camera.position.y + camera.getWorldDirection(new THREE.Vector3()).y * 2,
+          camera.position.z + camera.getWorldDirection(new THREE.Vector3()).z * 2
+        ]}>
           <sphereGeometry args={[0.3, 8, 6]} />
           <meshBasicMaterial 
             color="#ffff00" 
@@ -241,7 +244,7 @@ const Game = () => {
       {bulletTracers.map(tracer => {
         const currentPosition = tracer.startPosition.clone().lerp(tracer.endPosition, tracer.progress);
         return (
-          <mesh key={tracer.id} position={currentPosition}>
+          <mesh key={tracer.id} position={[currentPosition.x, currentPosition.y, currentPosition.z]}>
             <sphereGeometry args={[0.05, 4, 4]} />
             <meshBasicMaterial 
               color="#ffffff" 
@@ -260,26 +263,27 @@ const Game = () => {
         const opacity = Math.max(0, 1 - age);
         
         return (
-          <group key={effect.id} position={effect.position}>
+          <group key={effect.id} position={[effect.position.x, effect.position.y, effect.position.z]}>
             {/* Explosion particles */}
-            {Array.from({ length: 6 }, (_, i) => (
-              <mesh 
-                key={i}
-                position={[
-                  (Math.random() - 0.5) * scale,
-                  (Math.random() - 0.5) * scale,
-                  (Math.random() - 0.5) * scale
-                ]}
-              >
-                <sphereGeometry args={[0.1, 4, 4]} />
-                <meshBasicMaterial 
-                  color="#ff4444" 
-                  transparent 
-                  opacity={opacity}
-                  emissive="#ff0000"
-                />
-              </mesh>
-            ))}
+            {Array.from({ length: 6 }, (_, i) => {
+              const randomX = (Math.random() - 0.5) * scale;
+              const randomY = (Math.random() - 0.5) * scale; 
+              const randomZ = (Math.random() - 0.5) * scale;
+              return (
+                <mesh 
+                  key={i}
+                  position={[randomX, randomY, randomZ]}
+                >
+                  <sphereGeometry args={[0.1, 4, 4]} />
+                  <meshBasicMaterial 
+                    color="#ff4444" 
+                    transparent 
+                    opacity={opacity}
+                    emissive="#ff0000"
+                  />
+                </mesh>
+              );
+            })}
           </group>
         );
       })}
