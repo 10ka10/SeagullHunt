@@ -106,6 +106,7 @@ const Game = () => {
       
       // Create muzzle flash
       setMuzzleFlash({ active: true, startTime: Date.now() });
+      console.log("Muzzle flash created");
       
       // Calculate bullet path
       const startPosition = camera.position.clone();
@@ -122,7 +123,10 @@ const Game = () => {
         active: true
       };
       
-      setBulletTracers(prev => [...prev, newTracer]);
+      setBulletTracers(prev => {
+        console.log("Adding bullet tracer:", tracerId);
+        return [...prev, newTracer];
+      });
       
       // Check for hits on seagulls
       const seagullObjects = scene.children.filter(child => 
@@ -229,16 +233,15 @@ const Game = () => {
       {/* Muzzle Flash */}
       {muzzleFlash.active && (
         <mesh position={[
-          camera.position.x + camera.getWorldDirection(new THREE.Vector3()).x * 2,
-          camera.position.y + camera.getWorldDirection(new THREE.Vector3()).y * 2,
-          camera.position.z + camera.getWorldDirection(new THREE.Vector3()).z * 2
+          camera.position.x + camera.getWorldDirection(new THREE.Vector3()).x * 3,
+          camera.position.y + camera.getWorldDirection(new THREE.Vector3()).y * 3,
+          camera.position.z + camera.getWorldDirection(new THREE.Vector3()).z * 3
         ]}>
-          <sphereGeometry args={[0.3, 8, 6]} />
-          <meshStandardMaterial 
+          <sphereGeometry args={[0.5, 8, 6]} />
+          <meshBasicMaterial 
             color="#ffff00" 
             transparent 
-            opacity={0.8}
-            emissive="#ffaa00"
+            opacity={0.9}
           />
         </mesh>
       )}
@@ -248,12 +251,11 @@ const Game = () => {
         const currentPosition = tracer.startPosition.clone().lerp(tracer.endPosition, tracer.progress);
         return (
           <mesh key={tracer.id} position={[currentPosition.x, currentPosition.y, currentPosition.z]}>
-            <sphereGeometry args={[0.05, 4, 4]} />
-            <meshStandardMaterial 
+            <sphereGeometry args={[0.1, 6, 6]} />
+            <meshBasicMaterial 
               color="#ffffff" 
-              emissive="#ffff00"
               transparent
-              opacity={1 - tracer.progress}
+              opacity={Math.max(0.3, 1 - tracer.progress)}
             />
           </mesh>
         );

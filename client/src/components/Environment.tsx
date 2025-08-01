@@ -468,21 +468,6 @@ const Environment = () => {
 
       {/* Ambient fog for atmosphere */}
       <fog attach="fog" args={['#87CEEB', 80, 200]} />
-      
-      {/* Additional lighting */}
-      <ambientLight intensity={0.6} />
-      <directionalLight 
-        position={[50, 50, 25]} 
-        intensity={1.0}
-        castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-        shadow-camera-far={200}
-        shadow-camera-left={-50}
-        shadow-camera-right={50}
-        shadow-camera-top={50}
-        shadow-camera-bottom={-50}
-      />
     </group>
   );
 };
