@@ -64,10 +64,18 @@ const GameUI = () => {
   // Playing state UI
   return (
     <>
-      {/* Crosshair */}
+      {/* Enhanced Crosshair */}
       <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-        <div className="w-8 h-8 border-2 border-white rounded-full flex items-center justify-center">
-          <div className="w-2 h-2 bg-white rounded-full"></div>
+        <div className="relative">
+          {/* Main crosshair */}
+          <div className="w-8 h-8 border-2 border-white rounded-full flex items-center justify-center shadow-lg">
+            <div className="w-2 h-2 bg-white rounded-full"></div>
+          </div>
+          {/* Crosshair lines */}
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+            <div className="w-4 h-0.5 bg-white absolute -translate-x-1/2 -translate-y-1/2 left-1/2 top-1/2 rotate-0"></div>
+            <div className="w-4 h-0.5 bg-white absolute -translate-x-1/2 -translate-y-1/2 left-1/2 top-1/2 rotate-90"></div>
+          </div>
         </div>
       </div>
 

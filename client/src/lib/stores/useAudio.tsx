@@ -73,8 +73,10 @@ export const useAudio = create<AudioState>((set, get) => ({
     if (hitSound && !isMuted) {
       hitSound.currentTime = 0;
       hitSound.play().catch(() => {
-        // Sound might fail to play
+        console.log("Hit sound skipped (muted)");
       });
+    } else if (isMuted) {
+      console.log("Hit sound skipped (muted)");
     }
   },
 
@@ -83,8 +85,10 @@ export const useAudio = create<AudioState>((set, get) => ({
     if (successSound && !isMuted) {
       successSound.currentTime = 0;
       successSound.play().catch(() => {
-        // Sound might fail to play
+        console.log("Success sound skipped");
       });
+    } else if (isMuted) {
+      console.log("Success sound skipped (muted)");
     }
   }
 }));

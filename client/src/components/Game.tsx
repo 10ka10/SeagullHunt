@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -8,6 +8,19 @@ import Player from "./Player";
 import { useGameState } from "../lib/stores/useGameState";
 import { useAudio } from "../lib/stores/useAudio";
 import { checkSeagullHit } from "../lib/gameUtils";
+
+interface BulletTracer {
+  id: string;
+  startPosition: THREE.Vector3;
+  endPosition: THREE.Vector3;
+  progress: number;
+  active: boolean;
+}
+
+interface MuzzleFlash {
+  active: boolean;
+  startTime: number;
+}
 
 const Game = () => {
   const { camera, raycaster, scene } = useThree();
@@ -31,6 +44,11 @@ const Game = () => {
   const gameTimer = useRef<NodeJS.Timeout>();
   const spawnTimer = useRef<NodeJS.Timeout>();
   const lastShootTime = useRef(0);
+  
+  // Visual feedback states
+  const [bulletTracers, setBulletTracers] = useState<BulletTracer[]>([]);
+  const [muzzleFlash, setMuzzleFlash] = useState<MuzzleFlash>({ active: false, startTime: 0 });
+  const [hitEffects, setHitEffects] = useState<{ id: string; position: THREE.Vector3; startTime: number }[]>([]);
 
   // Start game when component mounts
   useEffect(() => {
@@ -87,6 +105,27 @@ const Game = () => {
     const mouse = new THREE.Vector2(0, 0); // Center of screen
     raycaster.setFromCamera(mouse, camera);
     
+    // Create muzzle flash
+    setMuzzleFlash({ active: true, startTime: Date.now() });
+    
+    // Calculate bullet path
+    const startPosition = camera.position.clone();
+    const direction = new THREE.Vector3();
+    raycaster.ray.direction.clone().normalize();
+    const endPosition = startPosition.clone().add(raycaster.ray.direction.multiplyScalar(100));
+    
+    // Create bullet tracer
+    const tracerId = `tracer-${Date.now()}`;
+    const newTracer: BulletTracer = {
+      id: tracerId,
+      startPosition: startPosition.clone(),
+      endPosition: endPosition.clone(),
+      progress: 0,
+      active: true
+    };
+    
+    setBulletTracers(prev => [...prev, newTracer]);
+    
     // Check for hits on seagulls
     const seagullObjects = scene.children.filter(child => 
       child.userData.type === 'seagull' && child.userData.alive
@@ -101,6 +140,17 @@ const Game = () => {
       if (seagullId) {
         hitSeagull(seagullId);
         playSuccess();
+        
+        // Create hit effect
+        const hitEffect = {
+          id: `hit-${Date.now()}`,
+          position: intersects[0].point.clone(),
+          startTime: Date.now()
+        };
+        setHitEffects(prev => [...prev, hitEffect]);
+        
+        // Update tracer to hit position
+        newTracer.endPosition = intersects[0].point.clone();
       }
     } else {
       playHit(); // Miss sound
@@ -109,15 +159,34 @@ const Game = () => {
     shoot();
   };
 
-  // Update seagull positions
+  // Update seagull positions and visual effects
   useFrame((state, delta) => {
     if (gamePhase !== 'playing') return;
 
-    seagulls.forEach(seagull => {
+    seagulls.forEach((seagull: any) => {
       if (seagull.alive) {
         updateSeagullPosition(seagull.id, delta);
       }
     });
+    
+    // Update bullet tracers
+    setBulletTracers(prev => 
+      prev.map(tracer => ({
+        ...tracer,
+        progress: Math.min(tracer.progress + delta * 8, 1) // Speed of bullet tracer
+      })).filter(tracer => tracer.progress < 1)
+    );
+    
+    // Clear old muzzle flash
+    const now = Date.now();
+    if (muzzleFlash.active && now - muzzleFlash.startTime > 100) {
+      setMuzzleFlash({ active: false, startTime: 0 });
+    }
+    
+    // Clear old hit effects
+    setHitEffects(prev => 
+      prev.filter(effect => now - effect.startTime < 1000)
+    );
   });
 
   return (
@@ -144,7 +213,7 @@ const Game = () => {
       <Player />
       
       {/* Seagulls */}
-      {seagulls.map(seagull => (
+      {seagulls.map((seagull: any) => (
         seagull.alive && (
           <Seagull
             key={seagull.id}
@@ -154,6 +223,66 @@ const Game = () => {
           />
         )
       ))}
+      
+      {/* Muzzle Flash */}
+      {muzzleFlash.active && (
+        <mesh position={camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2))}>
+          <sphereGeometry args={[0.3, 8, 6]} />
+          <meshBasicMaterial 
+            color="#ffff00" 
+            transparent 
+            opacity={0.8}
+            emissive="#ffaa00"
+          />
+        </mesh>
+      )}
+      
+      {/* Bullet Tracers */}
+      {bulletTracers.map(tracer => {
+        const currentPosition = tracer.startPosition.clone().lerp(tracer.endPosition, tracer.progress);
+        return (
+          <mesh key={tracer.id} position={currentPosition}>
+            <sphereGeometry args={[0.05, 4, 4]} />
+            <meshBasicMaterial 
+              color="#ffffff" 
+              emissive="#ffff00"
+              transparent
+              opacity={1 - tracer.progress}
+            />
+          </mesh>
+        );
+      })}
+      
+      {/* Hit Effects */}
+      {hitEffects.map(effect => {
+        const age = (Date.now() - effect.startTime) / 1000;
+        const scale = 1 + age * 2;
+        const opacity = Math.max(0, 1 - age);
+        
+        return (
+          <group key={effect.id} position={effect.position}>
+            {/* Explosion particles */}
+            {Array.from({ length: 6 }, (_, i) => (
+              <mesh 
+                key={i}
+                position={[
+                  (Math.random() - 0.5) * scale,
+                  (Math.random() - 0.5) * scale,
+                  (Math.random() - 0.5) * scale
+                ]}
+              >
+                <sphereGeometry args={[0.1, 4, 4]} />
+                <meshBasicMaterial 
+                  color="#ff4444" 
+                  transparent 
+                  opacity={opacity}
+                  emissive="#ff0000"
+                />
+              </mesh>
+            ))}
+          </group>
+        );
+      })}
       
       {/* Crosshair at center (invisible, just for raycasting reference) */}
       <mesh position={[0, 0, -5]} visible={false}>
