@@ -49,6 +49,8 @@ const Game = () => {
   const [bulletTracers, setBulletTracers] = useState<BulletTracer[]>([]);
   const [muzzleFlash, setMuzzleFlash] = useState<MuzzleFlash>({ active: false, startTime: 0 });
   const [hitEffects, setHitEffects] = useState<{ id: string; position: THREE.Vector3; startTime: number }[]>([]);
+  
+  console.log("Muzzle flash state:", muzzleFlash.active, "Bullet tracers:", bulletTracers.length);
 
   // Start game when component mounts
   useEffect(() => {
@@ -105,8 +107,15 @@ const Game = () => {
       raycaster.setFromCamera(mouse, camera);
       
       // Create muzzle flash
-      setMuzzleFlash({ active: true, startTime: Date.now() });
-      console.log("Muzzle flash created");
+      const now = Date.now();
+      setMuzzleFlash({ active: true, startTime: now });
+      console.log("Muzzle flash created at:", now);
+      
+      // Clear muzzle flash after short duration
+      setTimeout(() => {
+        setMuzzleFlash({ active: false, startTime: 0 });
+        console.log("Muzzle flash cleared by timeout");
+      }, 100);
       
       // Calculate bullet path
       const startPosition = camera.position.clone();
@@ -237,39 +246,30 @@ const Game = () => {
         )
       ))}
       
-      {/* Muzzle Flash */}
+      {/* Muzzle Flash - only when shooting */}
       {muzzleFlash.active && (
-        <mesh position={[camera.position.x, camera.position.y, camera.position.z - 2]}>
-          <sphereGeometry args={[1, 8, 6]} />
+        <mesh position={[camera.position.x, camera.position.y - 1, camera.position.z - 3]}>
+          <sphereGeometry args={[0.5, 8, 6]} />
           <meshBasicMaterial 
-            color="#ff0000" 
+            color="#ffff00" 
             transparent 
-            opacity={1}
+            opacity={0.8}
           />
         </mesh>
       )}
       
       {/* Bullet Tracers */}
-      {console.log("Current bulletTracers:", bulletTracers.length)}
       {bulletTracers.map((tracer, index) => {
         const currentPosition = tracer.startPosition.clone().lerp(tracer.endPosition, tracer.progress);
-        console.log(`Rendering tracer ${index}:`, tracer.id, "progress:", tracer.progress, "position:", currentPosition);
         return (
           <mesh key={tracer.id} position={[currentPosition.x, currentPosition.y, currentPosition.z]}>
-            <sphereGeometry args={[0.5, 8, 8]} />
+            <sphereGeometry args={[0.3, 8, 8]} />
             <meshBasicMaterial 
-              color="#00ff00" 
-              transparent={false}
+              color="#ffffff"
             />
           </mesh>
         );
       })}
-      
-      {/* Static test sphere to verify rendering works */}
-      <mesh position={[5, 10, -5]}>
-        <sphereGeometry args={[1, 8, 8]} />
-        <meshBasicMaterial color="#ff00ff" />
-      </mesh>
       
       {/* Hit Effects */}
       {hitEffects.map(effect => {
