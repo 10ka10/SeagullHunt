@@ -124,8 +124,9 @@ const Game = () => {
       };
       
       setBulletTracers(prev => {
-        console.log("Adding bullet tracer:", tracerId);
-        return [...prev, newTracer];
+        const newTracers = [...prev, newTracer];
+        console.log("Adding bullet tracer:", tracerId, "Total tracers:", newTracers.length);
+        return newTracers;
       });
       
       // Check for hits on seagulls
@@ -237,38 +238,38 @@ const Game = () => {
       ))}
       
       {/* Muzzle Flash */}
-      {muzzleFlash.active && (() => {
-        const worldDirection = new THREE.Vector3();
-        camera.getWorldDirection(worldDirection);
-        const flashPosition = camera.position.clone().add(worldDirection.multiplyScalar(2));
-        
-        return (
-          <mesh position={flashPosition}>
-            <sphereGeometry args={[0.3, 8, 6]} />
-            <meshBasicMaterial 
-              color="#ffff00" 
-              transparent 
-              opacity={0.8}
-            />
-          </mesh>
-        );
-      })()}
+      {muzzleFlash.active && (
+        <mesh position={[camera.position.x, camera.position.y, camera.position.z - 2]}>
+          <sphereGeometry args={[1, 8, 6]} />
+          <meshBasicMaterial 
+            color="#ff0000" 
+            transparent 
+            opacity={1}
+          />
+        </mesh>
+      )}
       
       {/* Bullet Tracers */}
-      {bulletTracers.length > 0 && console.log("Rendering", bulletTracers.length, "tracers")}
-      {bulletTracers.map(tracer => {
+      {console.log("Current bulletTracers:", bulletTracers.length)}
+      {bulletTracers.map((tracer, index) => {
         const currentPosition = tracer.startPosition.clone().lerp(tracer.endPosition, tracer.progress);
+        console.log(`Rendering tracer ${index}:`, tracer.id, "progress:", tracer.progress, "position:", currentPosition);
         return (
-          <mesh key={tracer.id} position={currentPosition}>
-            <sphereGeometry args={[0.15, 8, 8]} />
+          <mesh key={tracer.id} position={[currentPosition.x, currentPosition.y, currentPosition.z]}>
+            <sphereGeometry args={[0.5, 8, 8]} />
             <meshBasicMaterial 
-              color="#ffff00" 
-              transparent
-              opacity={0.9}
+              color="#00ff00" 
+              transparent={false}
             />
           </mesh>
         );
       })}
+      
+      {/* Static test sphere to verify rendering works */}
+      <mesh position={[5, 10, -5]}>
+        <sphereGeometry args={[1, 8, 8]} />
+        <meshBasicMaterial color="#ff00ff" />
+      </mesh>
       
       {/* Hit Effects */}
       {hitEffects.map(effect => {
