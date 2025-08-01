@@ -32,8 +32,18 @@ const Environment = () => {
     return Array.from({ length: 12 }, (_, i) => ({
       color: colors[i % colors.length],
       height: heights[i % heights.length],
-      width: 5 + Math.random() * 3,
-      depth: 6 + Math.random() * 4
+      width: 5 + (i * 0.3) % 3,
+      depth: 6 + (i * 0.7) % 4
+    }));
+  }, []);
+
+  // Pre-calculate tree positions and properties to prevent flickering
+  const treeData = useMemo(() => {
+    return Array.from({ length: 16 }, (_, i) => ({
+      x: (i % 2 === 0 ? -20 : 20) + ((i * 0.5) % 1 - 0.5) * 5,
+      z: (i % 8) * 8 - 25,
+      height: 4 + (i * 0.3) % 3,
+      foliageSize: 2 + (i * 0.2) % 1
     }));
   }, []);
 
@@ -199,25 +209,20 @@ const Environment = () => {
       </group>
 
       {/* Realistic Trees along streets */}
-      {Array.from({ length: 16 }, (_, i) => {
-        const x = (i % 2 === 0 ? -20 : 20) + (Math.random() - 0.5) * 5;
-        const z = (i % 8) * 8 - 25;
-        const height = 4 + Math.random() * 3;
-        return (
-          <group key={`tree-${i}`} position={[x, 0, z]}>
-            {/* Trunk */}
-            <mesh position={[0, height / 2, 0]} castShadow>
-              <cylinderGeometry args={[0.3, 0.5, height]} />
-              <meshStandardMaterial map={woodTexture} roughness={0.9} />
-            </mesh>
-            {/* Foliage */}
-            <mesh position={[0, height + 1.5, 0]} castShadow>
-              <sphereGeometry args={[2 + Math.random()]} />
-              <meshStandardMaterial color="#228B22" roughness={0.8} />
-            </mesh>
-          </group>
-        );
-      })}
+      {treeData.map((tree, i) => (
+        <group key={`tree-${i}`} position={[tree.x, 0, tree.z]}>
+          {/* Trunk */}
+          <mesh position={[0, tree.height / 2, 0]} castShadow>
+            <cylinderGeometry args={[0.3, 0.5, tree.height]} />
+            <meshStandardMaterial map={woodTexture} roughness={0.9} />
+          </mesh>
+          {/* Foliage */}
+          <mesh position={[0, tree.height + 1.5, 0]} castShadow>
+            <sphereGeometry args={[tree.foliageSize]} />
+            <meshStandardMaterial color="#228B22" roughness={0.8} />
+          </mesh>
+        </group>
+      ))}
 
       {/* Street lamps */}
       {Array.from({ length: 8 }, (_, i) => {
